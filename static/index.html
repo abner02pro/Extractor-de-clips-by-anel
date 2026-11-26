@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipper · Generador de clips</title>
+<style>
+  :root{
+    --bg:#0a0c11; --card:#141821; --card2:#1a1f2b; --line:#262c3a; --text:#eef0f6; --mute:#8b93a7;
+    --acc:#4f8cff; --acc2:#8b5cf6; --ok:#34d399; --err:#ff6b6b; --warn:#fbbf24; --gold:#ffc247;
+    --grad:linear-gradient(135deg,#3b82f6,#8b5cf6);
+  }
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+    background:radial-gradient(900px 500px at 15% -10%,rgba(79,140,255,.16),transparent 60%),
+               radial-gradient(800px 500px at 95% 0%,rgba(139,92,246,.14),transparent 55%),var(--bg);min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:36px 20px 90px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  .logo{width:46px;height:46px;border-radius:14px;background:var(--grad);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 24px rgba(79,140,255,.35)}
+  h1{margin:0;font-size:26px;letter-spacing:-.3px} h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:2px 0 0;color:var(--mute);font-size:14px}
+  .card{background:linear-gradient(180deg,var(--card),#11151d);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .urlrow{display:flex;gap:10px;flex-wrap:wrap}
+  .urlrow input{flex:1;min-width:240px;font-size:16px;padding:15px 16px}
+  input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0d1017;color:var(--text);font:inherit;font-size:14px;outline:none;transition:border .15s,box-shadow .15s}
+  input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(79,140,255,.18)}
+  label{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px;letter-spacing:.2px}
+  .btn{cursor:pointer;border:0;border-radius:12px;padding:14px 22px;font:inherit;font-weight:700;font-size:15px;color:#fff;background:var(--grad);white-space:nowrap;transition:transform .1s,filter .15s,opacity .15s}
+  .btn:hover{filter:brightness(1.1)} .btn:active{transform:scale(.98)} .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.sec{background:#222838;font-weight:600;padding:10px 14px;font-size:13px} .btn.danger{background:#e5484d;padding:10px 16px;font-size:14px}
+  .pill{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:99px}
+  .pill.on{background:rgba(52,211,153,.12);color:var(--ok)} .pill.off{background:rgba(251,191,36,.12);color:var(--warn)}
+  .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-top:20px;align-items:end}
+  .seg{display:flex;background:#0d1017;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:9px 6px;border-radius:9px;cursor:pointer}
+  .seg button.on{background:var(--grad);color:#fff}
+  .two{display:flex;align-items:center;gap:8px} .two span{color:var(--mute)}
+  .switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;padding:10px 0}
+  .switch input{display:none} .switch i{width:42px;height:24px;border-radius:99px;background:#2a3142;position:relative;transition:.2s;flex:none}
+  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+  .switch input:checked+i{background:var(--acc)} .switch input:checked+i::after{left:21px}
+  details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);list-style:none} summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸ ";transition:.2s} details[open] summary::before{content:"▾ "}
+  .adv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:14px}
+  .full{grid-column:1/-1}
+  .foot{font-size:12px;color:var(--mute);margin-top:16px;line-height:1.55}
+
+  .pill.err{background:rgba(255,107,107,.12);color:var(--err)}
+  .fbcard{margin-top:22px}
+  .fbhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .fbhead h2{margin:0;font-size:18px} .fbhead .pill{margin:0}
+  .fbrow{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+  .fbstat{font-size:12.5px;line-height:1.45;margin:0;color:var(--mute);word-break:break-word} .fbstat.ok,.fbstat.ok a{color:var(--ok)} .fbstat.bad{color:var(--err)}
+  .btn.fbpub{width:100%;background:#1877f2;padding:11px 14px;font-size:13.5px}
+  #status{margin-top:22px}
+  .sthead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--acc);flex:none}
+  .dot.live{background:#ff4d4f;animation:pulse 1.4s ease-in-out infinite} .dot.run{animation:pulse 1.4s ease-in-out infinite}
+  .dot.ok{background:var(--ok)} .dot.err{background:var(--err)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}
+  .sttext{flex:1;min-width:200px} .sttitle{font-weight:700;font-size:16px}
+  .msg{color:var(--mute);font-size:13.5px;margin-top:2px} .msg.err{color:var(--err)}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .chip{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:120px}
+  .chip b{display:block;font-size:22px} .chip small{color:var(--mute);font-size:12px}
+  .steps{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .step{flex:1;min-width:110px;text-align:center;font-size:12.5px;font-weight:600;padding:8px;border-radius:10px;background:#0d1017;color:var(--mute);border:1px solid var(--line)}
+  .step.on{color:#fff;background:rgba(79,140,255,.18);border-color:var(--acc)} .step.done{color:var(--ok)}
+  .bar{height:8px;background:#0d1017;border-radius:99px;overflow:hidden;margin-top:14px}
+  .bar>div{height:100%;width:0;background:var(--grad);transition:width .4s}
+  .warn{color:var(--warn);font-size:12.5px;margin-top:10px} .method{color:var(--mute);font-size:12.5px;margin-top:10px}
+
+  #results{margin-top:30px}
+  .group{margin-bottom:34px}
+  .ghead h2{margin:0;font-size:20px} .gsub{margin:4px 0 14px;color:var(--mute);font-size:13px}
+  .gridclips{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+  .clip{background:linear-gradient(180deg,var(--card),#11151d);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+  .clip:hover{transform:translateY(-3px);border-color:#364058}
+  .clip.best{border-color:var(--gold);box-shadow:0 0 0 1px rgba(255,194,71,.5),0 12px 34px rgba(255,194,71,.12)}
+  .media{position:relative;background:#000}
+  .media video{width:100%;display:block;aspect-ratio:9/16;object-fit:contain;background:#000}
+  .clip.h .media video{aspect-ratio:16/9}
+  .badges{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+  .badge{font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;background:rgba(10,12,17,.78);backdrop-filter:blur(6px);color:#fff}
+  .badge.gold{background:linear-gradient(135deg,#ffd36e,#ff9f1c);color:#2b1a00} .badge.fire{background:linear-gradient(135deg,#ff6b6b,#ff9f43);color:#2b0a0a}
+  .dur{position:absolute;top:10px;right:10px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;background:rgba(10,12,17,.78);pointer-events:none}
+  .info{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .info h3{margin:0;font-size:15px;line-height:1.3}
+  .meter{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mute)} .meter b{color:var(--text)}
+  .meter .tr{flex:1;height:6px;background:#0d1017;border-radius:99px;overflow:hidden} .meter .tr i{display:block;height:100%;background:var(--grad)}
+  .clip.best .meter .tr i{background:linear-gradient(90deg,#ffd36e,#ff9f1c)}
+  .reason{font-size:12.5px;color:var(--mute);line-height:1.45;margin:0}
+  textarea{min-height:110px;resize:vertical;font-size:13px;line-height:1.45}
+  .btns{display:flex;gap:8px;margin-top:auto}
+  .btns .btn,.btns a{flex:1;text-align:center;text-decoration:none}
+  a.btn.dl{background:var(--ok);color:#052e1b;padding:10px 14px;font-size:13px}
+  @media(max-width:560px){.wrap{padding:22px 14px 70px} h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🎬</div>
+    <div><h1>Clip<span>per</span></h1><p class="sub">Pega un video o directo y recibe los mejores clips en HD, con subtítulos y caption.</p></div>
+  </header>
+
+  <div class="card">
+    <div class="urlrow">
+      <input id="url" placeholder="Pega aquí el link de YouTube, TikTok, Facebook, Twitch…" autocomplete="off">
+      <button class="btn" id="go">✨ Generar clips</button>
+    </div>
+    <span id="aiPill" class="pill off">⚠ Sin IA: clips y captions más básicos</span>
+
+    <div class="quick">
+      <div><label>Formato</label>
+        <div class="seg" id="fmtSeg"><button type="button" data-v="vertical" class="on">📱 Vertical</button><button type="button" data-v="horizontal">🖥 Horizontal</button></div></div>
+      <div><label>Duración del clip (segundos)</label>
+        <div class="two"><input id="min" type="number" min="15" max="170" value="30"><span>a</span><input id="max" type="number" min="20" max="180" value="60"></div></div>
+      <div><label>Clips por tanda (o por bloque en directo)</label><input id="n" type="number" min="1" max="15" value="3"></div>
+      <label class="switch"><input id="subs" type="checkbox" checked><i></i><span>Subtítulos en el video</span></label>
+    </div>
+
+    <details>
+      <summary>Opciones avanzadas</summary>
+      <div class="adv">
+        <div class="full"><label>Clave de Gemini (la IA que elige los mejores momentos y escribe los captions)</label>
+          <input id="gkey" type="password" placeholder="Pega aquí tu clave de aistudio.google.com/apikey" autocomplete="off"></div>
+        <div class="full"><label>Tema o contexto (opcional, ayuda a la IA a elegir y escribir mejor)</label>
+          <input id="context" placeholder="Ej: directo de un streamer dominicano jugando; quiero momentos graciosos"></div>
+        <div><label>Estilo del caption</label>
+          <select id="style"><option value="">Automático</option><option>Gracioso</option><option>Informativo</option><option>Emocional / inspirador</option><option>Polémico / que genere debate</option><option>Noticia / chisme</option></select></div>
+        <div><label>Idioma del audio</label>
+          <select id="language"><option value="">Detectar solo</option><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="fr">Francés</option></select></div>
+        <div><label>Precisión de subtítulos</label>
+          <select id="model"><option value="tiny">Rápida (tiny)</option><option value="base">Normal (base)</option><option value="small" selected>Buena (small)</option><option value="medium">Máxima (medium, lenta)</option></select></div>
+        <div><label>Si es directo: procesar cada (min)</label><input id="live" type="number" min="5" max="60" value="15"></div>
+      </div>
+    </details>
+    <p class="foot">Si el link es un directo en vivo, se graba por bloques y los clips van apareciendo mientras sigue en vivo. Cada tanda de clips viene ordenada: el <b>#1 es el que más recomendamos publicar primero</b>. Usa solo contenido tuyo o con permiso del autor.</p>
+  </div>
+
+  <div class="card fbcard">
+    <div class="fbhead"><h2>📤 Publicar en tu Página de Facebook</h2><span id="fbPill" class="pill off">Sin conectar</span></div>
+    <div class="adv">
+      <div><label>ID de la Página</label><input id="fbpage" placeholder="123456789012345" autocomplete="off"></div>
+      <div class="full"><label>Token de acceso de la Página</label>
+        <div class="fbrow"><input id="fbtoken" type="password" placeholder="EAAB…" autocomplete="off" style="flex:1;min-width:200px"><button class="btn sec" id="fbtest" type="button">🔌 Probar conexión</button></div></div>
+      <label class="switch full"><input id="fbauto" type="checkbox"><i></i><span>Publicar solo los mejores clips automáticamente</span></label>
+      <div><label>Puntaje mínimo de la IA (1-10)</label><input id="fbscore" type="number" min="1" max="10" value="8"></div>
+      <div><label>Máximo de publicaciones por día</label><input id="fbmax" type="number" min="1" max="30" value="6"></div>
+      <div><label>Mínimo entre publicaciones (min)</label><input id="fbgap" type="number" min="0" max="1440" value="60"></div>
+    </div>
+    <p class="foot" style="margin-top:12px">Sin la casilla, publicas tú con el botón de cada clip. Con la casilla, solo se publican los clips que Gemini puntúe alto (exige la clave de Gemini, formato vertical y clips de hasta 90 s); los demás quedan listos para que decidas tú. Facebook permite hasta 30 Reels por API cada 24 h.</p>
+  </div>
+
+  <div id="status" class="card" hidden>
+    <div class="sthead">
+      <span id="dot" class="dot run"></span>
+      <div class="sttext"><div id="stTitle" class="sttitle">Procesando</div><div id="msg" class="msg"></div></div>
+      <button id="stop" class="btn danger" hidden>⏹ Detener directo</button>
+    </div>
+    <div id="chips" class="chips" hidden>
+      <div class="chip"><b id="cBlocks">0</b><small>bloques listos</small></div>
+      <div class="chip"><b id="cQueue">0</b><small>en cola</small></div>
+      <div class="chip"><b id="cClips">0</b><small>clips generados</small></div>
+    </div>
+    <div id="steps" class="steps">
+      <div class="step" data-s="0">① Descargar</div><div class="step" data-s="1">② Transcribir</div>
+      <div class="step" data-s="2">③ Elegir con IA</div><div class="step" data-s="3">④ Crear clips</div>
+    </div>
+    <div class="bar" id="bar"><div id="fill"></div></div>
+    <div id="method" class="method"></div>
+    <div id="warn" class="warn"></div>
+  </div>
+
+  <div id="results"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let timer = null, jobId = null, fmt = "vertical", shown = 0;
+let groups = {}, topScore = -1, topBadge = null;
+
+try {
+  $("#gkey").value = localStorage.getItem("gkey") || "";
+  $("#fbpage").value = localStorage.getItem("fbpage") || "";
+  $("#fbtoken").value = localStorage.getItem("fbtoken") || "";
+} catch (e) {}
+
+function updatePill() {
+  const on = $("#gkey").value.trim().length > 10;
+  $("#aiPill").className = "pill " + (on ? "on" : "off");
+  $("#aiPill").textContent = on ? "✨ IA conectada: mejores momentos y captions" : "⚠ Sin IA: clips y captions más básicos (pega tu clave en Opciones avanzadas)";
+}
+$("#gkey").addEventListener("input", updatePill); updatePill();
+
+$("#fbtest").onclick = async () => {
+  const pill = $("#fbPill");
+  const page_id = $("#fbpage").value.trim(), token = $("#fbtoken").value.trim();
+  pill.className = "pill off"; pill.textContent = "Probando…";
+  try {
+    const r = await fetch("/api/fb_test", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({page_id, token})});
+    const d = await r.json();
+    if (r.ok) { pill.className = "pill on"; pill.textContent = "✅ Conectado: " + d.name; try { localStorage.setItem("fbpage", page_id); localStorage.setItem("fbtoken", token); } catch (e) {} }
+    else { pill.className = "pill err"; pill.textContent = "❌ " + d.error; }
+  } catch (e) { pill.className = "pill err"; pill.textContent = "❌ No se pudo conectar con el programa"; }
+};
+
+document.querySelectorAll("#fmtSeg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#fmtSeg button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); fmt = b.dataset.v;
+});
+
+$("#go").onclick = async () => {
+  const body = {
+    url: $("#url").value, min: $("#min").value, max: $("#max").value, n: $("#n").value,
+    format: fmt, language: $("#language").value, model: $("#model").value,
+    live_minutes: $("#live").value, subs: $("#subs").checked,
+    style: $("#style").value, context: $("#context").value, gemini_key: $("#gkey").value.trim(),
+    fb_page_id: $("#fbpage").value.trim(), fb_token: $("#fbtoken").value.trim(), fb_auto: $("#fbauto").checked,
+    fb_min_score: $("#fbscore").value, fb_max_day: $("#fbmax").value, fb_spacing: $("#fbgap").value
+  };
+  try {
+    localStorage.setItem("gkey", body.gemini_key);
+    localStorage.setItem("fbpage", body.fb_page_id);
+    localStorage.setItem("fbtoken", body.fb_token);
+  } catch (e) {}
+  $("#results").replaceChildren();
+  shown = 0; groups = {}; topScore = -1; topBadge = null;
+  $("#warn").textContent = ""; $("#method").textContent = "";
+  const r = await fetch("/api/jobs", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const d = await r.json();
+  if (!r.ok) { showError(d.error); return; }
+  jobId = d.id;
+  $("#go").disabled = true;
+  $("#status").hidden = false;
+  clearInterval(timer);
+  timer = setInterval(poll, 2000);
+  poll();
+};
+
+$("#stop").onclick = async () => {
+  $("#stop").disabled = true;
+  await fetch("/api/jobs/" + jobId + "/stop", {method: "POST"});
+};
+
+function showError(text) {
+  $("#status").hidden = false;
+  $("#dot").className = "dot err"; $("#stTitle").textContent = "Algo salió mal";
+  $("#msg").textContent = text; $("#msg").className = "msg err";
+  $("#steps").hidden = true; $("#chips").hidden = true; $("#bar").hidden = true; $("#stop").hidden = true;
+}
+
+function stageOf(p) { return p < 29 ? 0 : p < 66 ? 1 : p < 70 ? 2 : 3; }
+
+async function poll() {
+  let j;
+  try { j = await (await fetch("/api/jobs/" + jobId)).json(); } catch (e) { return; }
+  const live = j.live, running = j.status === "running";
+  if (j.status === "error") { clearInterval(timer); $("#go").disabled = false; showError(j.error); return; }
+
+  $("#msg").className = "msg"; $("#msg").textContent = j.message || "";
+  $("#dot").className = "dot " + (j.status === "done" ? "ok" : live ? "live" : "run");
+  $("#stTitle").textContent = j.status === "done" ? (live ? "Directo finalizado" : "¡Listo! Tus clips están abajo")
+    : live ? (j.stop ? "Deteniendo…" : "🔴 Directo en curso") : "Procesando tu video";
+
+  $("#chips").hidden = !live;
+  $("#steps").hidden = live; $("#bar").hidden = live;
+  if (live) {
+    $("#cBlocks").textContent = j.chunks_done; $("#cQueue").textContent = j.queued; $("#cClips").textContent = (j.clips || []).length;
+  } else {
+    const st = stageOf(j.progress || 0);
+    document.querySelectorAll(".step").forEach(e => {
+      const i = +e.dataset.s;
+      e.className = "step" + (j.status === "done" || i < st ? " done" : i === st ? " on" : "");
+    });
+    $("#fill").style.width = (j.status === "done" ? 100 : (j.progress || 0)) + "%";
+  }
+  $("#stop").hidden = !(live && running);
+  if (j.method) $("#method").textContent = "Método de selección: " + j.method;
+  $("#warn").textContent = [j.warning, j.note].filter(Boolean).join("  ·  ");
+  renderNew(j.clips || [], live);
+  if (j.status === "done") { clearInterval(timer); $("#go").disabled = false; }
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function getGroup(c, live) {
+  const key = c.block || 0;
+  if (groups[key]) return groups[key];
+  const wrap = el("section", "group");
+  const head = el("div", "ghead");
+  head.append(el("h2", "", c.block ? "Bloque " + c.block : "Mejores momentos del video"));
+  head.append(el("p", "gsub", (c.block ? "Procesado a las " + c.at + " · " : "") + c.total + (c.total === 1 ? " clip" : " clips") + " · ordenados del mejor al menos bueno"));
+  const grid = el("div", "gridclips");
+  wrap.append(head, grid);
+  if (live) $("#results").prepend(wrap); else $("#results").append(wrap);
+  return groups[key] = grid;
+}
+
+function card(c, live) {
+  const best = c.rank === 1;
+  const box = el("div", "clip" + (fmt === "horizontal" ? " h" : "") + (best ? " best" : ""));
+  const media = el("div", "media");
+  const v = document.createElement("video");
+  v.controls = true; v.preload = "metadata"; v.src = c.video; v.poster = c.thumb;
+  const badges = el("div", "badges");
+  badges.append(el("span", "badge" + (best ? " gold" : ""), best ? "🏆 EL MEJOR" : "#" + c.rank + " de " + c.total));
+  media.append(v, badges, el("span", "dur", c.duration + " s"));
+
+  if (live && c.score != null && c.score > topScore) {   // corona al mejor de todo el directo
+    topScore = c.score;
+    if (topBadge) topBadge.remove();
+    topBadge = el("span", "badge fire", "🔥 Mejor del directo");
+    badges.append(topBadge);
+  }
+
+  const info = el("div", "info");
+  info.append(el("h3", "", c.title || "Clip"));
+  if (c.score != null) {
+    const m = el("div", "meter");
+    const tr = el("div", "tr"); const i = document.createElement("i"); i.style.width = Math.max(0, Math.min(10, c.score)) * 10 + "%"; tr.append(i);
+    const b = el("b", "", c.score + "/10");
+    m.append(el("span", "", "Potencial"), tr, b);
+    info.append(m);
+  }
+  if (c.reason) info.append(el("p", "reason", "💡 " + c.reason));
+  const ta = document.createElement("textarea");
+  ta.value = c.caption + "\n\n" + c.hashtags;
+  info.append(ta);
+  const btns = el("div", "btns");
+  const dl = el("a", "btn dl", "⬇ Descargar HD"); dl.href = c.video + "?dl=1";
+  const cp = el("button", "btn sec", "Copiar caption");
+  cp.onclick = async () => {
+    await navigator.clipboard.writeText(ta.value);
+    cp.textContent = "¡Copiado!"; setTimeout(() => cp.textContent = "Copiar caption", 1500);
+  };
+  btns.append(dl, cp); info.append(btns);
+
+  const jid = jobId;
+  const fb = el("p", "fbstat", "");
+  const setFb = (link, err) => {
+    fb.replaceChildren();
+    if (link) {
+      fb.className = "fbstat ok"; fb.append("✅ Publicado en Facebook: ");
+      const a = el("a", "", "ver Reel"); a.href = link; a.target = "_blank"; a.rel = "noopener"; fb.append(a);
+    } else if (err) { fb.className = "fbstat"; fb.textContent = "ℹ️ " + err; }
+  };
+  setFb(c.published ? c.fb_link : "", c.fb_error);
+  const pub = el("button", "btn fbpub", c.published ? "✅ Ya publicado" : "📤 Publicar en Facebook");
+  pub.disabled = !!c.published;
+  pub.onclick = async () => {
+    const page_id = $("#fbpage").value.trim(), token = $("#fbtoken").value.trim();
+    if (!page_id || !token) { fb.className = "fbstat bad"; fb.textContent = "Escribe arriba el ID y el token de tu Página de Facebook."; return; }
+    if (!confirm("¿Publicar este clip ahora en tu Página de Facebook?")) return;
+    pub.disabled = true; pub.textContent = "Publicando… (puede tardar un minuto)";
+    try {
+      const r = await fetch("/api/publish", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({job_id: jid, file: c.file, page_id, token, text: ta.value})});
+      const d = await r.json();
+      if (r.ok) { setFb(d.link, ""); pub.textContent = "✅ Ya publicado"; }
+      else { setFb("", ""); fb.className = "fbstat bad"; fb.textContent = "❌ " + (d.error || "No se pudo publicar."); pub.disabled = false; pub.textContent = "📤 Reintentar publicar"; }
+    } catch (e) { fb.className = "fbstat bad"; fb.textContent = "❌ No se pudo conectar con el programa."; pub.disabled = false; pub.textContent = "📤 Reintentar publicar"; }
+  };
+  info.append(fb, pub);
+  box.append(media, info);
+  return box;
+}
+
+function renderNew(clips, live) {
+  for (; shown < clips.length; shown++) {
+    const c = clips[shown];
+    getGroup(c, live).append(card(c, live));
+  }
+}
+</script>
+</body>
+</html>
